@@ -1,0 +1,5267 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Inventory Management Service",
+    "description": "\n    ## Inventory Management Microservice\n    \n    A comprehensive microservice for managing electronic product inventory \n    across 5 warehouses in India (Bangalore, Hyderabad, Mumbai, New Delhi, Kolkata).\n    \n    ### Features\n    \n    * **Product Management**: Create, update, and archive electronic products\n    * **Warehouse Management**: Manage warehouse locations and details\n    * **Inventory Tracking**: Real-time inventory levels across warehouses\n    * **Transaction Logging**: Complete audit trail of all inventory movements\n    * **Soft Delete**: No data deletion - only archive/deactivate operations\n    * **Reporting**: Generate Excel and PDF reports on-demand\n    \n    ### Audit Trail\n    \n    All entities maintain complete audit information:\n    * `created_at`: When the record was created\n    * `updated_at`: When the record was last modified\n    * `archived_at`: When the record was archived (if applicable)\n    * `status`: Current status (ACTIVE, INACTIVE, ARCHIVED)\n    \n    ### Data Integrity\n    \n    * No DELETE operations - all changes are tracked\n    * Archive instead of delete for data retention\n    * Activate/Deactivate for temporary status changes\n    ",
+    "contact": {
+      "name": "Inventory Management Team",
+      "email": "support@inventory.example.com"
+    },
+    "license": {
+      "name": "MIT License",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/products/": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "List Products",
+        "description": "List all products with pagination.\n\n- **skip**: Number of records to skip (for pagination)\n- **limit**: Maximum number of records to return (1-1000)\n- **include_inactive**: Include inactive products in results\n\nReturns paginated list of products with total count.",
+        "operationId": "list_products_api_v1_products__get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of records to skip",
+              "default": 0,
+              "title": "Skip"
+            },
+            "description": "Number of records to skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Maximum number of records to return",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of records to return"
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include inactive products",
+              "default": false,
+              "title": "Include Inactive"
+            },
+            "description": "Include inactive products"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Create Product",
+        "description": "Create a new product.\n\n- **sku**: Unique product SKU (required)\n- **name**: Product name (required)\n- **category**: Product category (required)\n- **price**: Product price in INR (required)\n- **description**: Product description (optional)\n- **manufacturer**: Manufacturer name (optional)\n- **specifications**: Technical specifications (optional)\n\nReturns created product with ID and timestamps.",
+        "operationId": "create_product_api_v1_products__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/search": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Search Products",
+        "description": "Search products by name, SKU, or description.\n\n- **q**: Search term (required)\n- **category**: Optional category filter\n- **manufacturer**: Optional manufacturer filter\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of matching products.",
+        "operationId": "search_products_api_v1_products_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Search term for name, SKU, or description",
+              "title": "Q"
+            },
+            "description": "Search term for name, SKU, or description"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by category",
+              "title": "Category"
+            },
+            "description": "Filter by category"
+          },
+          {
+            "name": "manufacturer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by manufacturer",
+              "title": "Manufacturer"
+            },
+            "description": "Filter by manufacturer"
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductResponse"
+                  },
+                  "title": "Response Search Products Api V1 Products Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/categories": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get Categories",
+        "description": "Get all product categories.\n\nReturns list of unique category names.",
+        "operationId": "get_categories_api_v1_products_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Get Categories Api V1 Products Categories Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/manufacturers": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get Manufacturers",
+        "description": "Get all product manufacturers.\n\nReturns list of unique manufacturer names.",
+        "operationId": "get_manufacturers_api_v1_products_manufacturers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Get Manufacturers Api V1 Products Manufacturers Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/sku/{sku}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get Product By Sku",
+        "description": "Get product by SKU.\n\n- **sku**: Product SKU (Stock Keeping Unit)\n\nReturns product details if found.",
+        "operationId": "get_product_by_sku_api_v1_products_sku__sku__get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get Product",
+        "description": "Get product by ID.\n\n- **product_id**: Product ID\n\nReturns product details if found.",
+        "operationId": "get_product_api_v1_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Update Product",
+        "description": "Update product (full or partial update).\n\n- **product_id**: Product ID\n- All fields are optional for updates\n\nReturns updated product.",
+        "operationId": "update_product_api_v1_products__product_id__put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Partial Update Product",
+        "description": "Partial update product.\n\n- **product_id**: Product ID\n- Only provided fields will be updated\n\nReturns updated product.",
+        "operationId": "partial_update_product_api_v1_products__product_id__patch",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/archive": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Archive Product",
+        "description": "Archive product (soft delete).\n\n- **product_id**: Product ID\n\nArchives the product without deleting data.\nArchived products are excluded from normal queries.\n\nReturns archived product.",
+        "operationId": "archive_product_api_v1_products__product_id__archive_patch",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/activate": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Activate Product",
+        "description": "Activate archived or inactive product.\n\n- **product_id**: Product ID\n\nRestores product to active status.\n\nReturns activated product.",
+        "operationId": "activate_product_api_v1_products__product_id__activate_patch",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/deactivate": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Deactivate Product",
+        "description": "Deactivate product.\n\n- **product_id**: Product ID\n\nSets product status to inactive.\nInactive products can be excluded from queries.\n\nReturns deactivated product.",
+        "operationId": "deactivate_product_api_v1_products__product_id__deactivate_patch",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/": {
+      "get": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "List Warehouses",
+        "description": "List all warehouses with pagination.\n\n- **skip**: Number of records to skip (for pagination)\n- **limit**: Maximum number of records to return (1-1000)\n- **include_inactive**: Include inactive warehouses in results\n\nReturns paginated list of warehouses with total count.",
+        "operationId": "list_warehouses_api_v1_warehouses__get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of records to skip",
+              "default": 0,
+              "title": "Skip"
+            },
+            "description": "Number of records to skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Maximum number of records to return",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of records to return"
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include inactive warehouses",
+              "default": false,
+              "title": "Include Inactive"
+            },
+            "description": "Include inactive warehouses"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Create Warehouse",
+        "description": "Create a new warehouse.\n\n- **code**: Unique warehouse code (required, e.g., WH-BLR-01)\n- **name**: Warehouse name (required)\n- **city**: City location (required)\n- **address**: Full address (optional)\n- **capacity**: Capacity in square feet (optional)\n- **contact_person**: Contact person name (optional)\n- **contact_phone**: Contact phone number (optional)\n- **contact_email**: Contact email address (optional)\n\nReturns created warehouse with ID and timestamps.",
+        "operationId": "create_warehouse_api_v1_warehouses__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/cities": {
+      "get": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Get Cities",
+        "description": "Get all cities where warehouses are located.\n\nReturns list of unique city names.",
+        "operationId": "get_cities_api_v1_warehouses_cities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Get Cities Api V1 Warehouses Cities Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/code/{code}": {
+      "get": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Get Warehouse By Code",
+        "description": "Get warehouse by code.\n\n- **code**: Warehouse code (e.g., WH-BLR-01)\n\nReturns warehouse details if found.",
+        "operationId": "get_warehouse_by_code_api_v1_warehouses_code__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/city/{city}": {
+      "get": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Get Warehouses By City",
+        "description": "Get warehouses by city.\n\n- **city**: City name (e.g., Bangalore, Mumbai, New Delhi)\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of warehouses in the specified city.",
+        "operationId": "get_warehouses_by_city_api_v1_warehouses_city__city__get",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "City"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseResponse"
+                  },
+                  "title": "Response Get Warehouses By City Api V1 Warehouses City  City  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/{warehouse_id}": {
+      "get": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Get Warehouse",
+        "description": "Get warehouse by ID.\n\n- **warehouse_id**: Warehouse ID\n\nReturns warehouse details if found.",
+        "operationId": "get_warehouse_api_v1_warehouses__warehouse_id__get",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Update Warehouse",
+        "description": "Update warehouse (full or partial update).\n\n- **warehouse_id**: Warehouse ID\n- All fields are optional for updates\n\nReturns updated warehouse.",
+        "operationId": "update_warehouse_api_v1_warehouses__warehouse_id__put",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Partial Update Warehouse",
+        "description": "Partial update warehouse.\n\n- **warehouse_id**: Warehouse ID\n- Only provided fields will be updated\n\nReturns updated warehouse.",
+        "operationId": "partial_update_warehouse_api_v1_warehouses__warehouse_id__patch",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/{warehouse_id}/archive": {
+      "patch": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Archive Warehouse",
+        "description": "Archive warehouse (soft delete).\n\n- **warehouse_id**: Warehouse ID\n\nArchives the warehouse without deleting data.\nArchived warehouses are excluded from normal queries.\n\nReturns archived warehouse.",
+        "operationId": "archive_warehouse_api_v1_warehouses__warehouse_id__archive_patch",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/{warehouse_id}/activate": {
+      "patch": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Activate Warehouse",
+        "description": "Activate archived or inactive warehouse.\n\n- **warehouse_id**: Warehouse ID\n\nRestores warehouse to active status.\n\nReturns activated warehouse.",
+        "operationId": "activate_warehouse_api_v1_warehouses__warehouse_id__activate_patch",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouses/{warehouse_id}/deactivate": {
+      "patch": {
+        "tags": [
+          "Warehouses"
+        ],
+        "summary": "Deactivate Warehouse",
+        "description": "Deactivate warehouse.\n\n- **warehouse_id**: Warehouse ID\n\nSets warehouse status to inactive.\nInactive warehouses can be excluded from queries.\n\nReturns deactivated warehouse.",
+        "operationId": "deactivate_warehouse_api_v1_warehouses__warehouse_id__deactivate_patch",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "List Inventory",
+        "description": "List all inventory records with pagination.\n\n- **skip**: Number of records to skip (for pagination)\n- **limit**: Maximum number of records to return (1-1000)\n- **include_inactive**: Include inactive inventory in results\n\nReturns paginated list of inventory records with total count.",
+        "operationId": "list_inventory_api_v1_inventory__get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of records to skip",
+              "default": 0,
+              "title": "Skip"
+            },
+            "description": "Number of records to skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Maximum number of records to return",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of records to return"
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include inactive inventory",
+              "default": false,
+              "title": "Include Inactive"
+            },
+            "description": "Include inactive inventory"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Create Inventory",
+        "description": "Create a new inventory record.\n\n- **product_id**: Product ID (required)\n- **warehouse_id**: Warehouse ID (required)\n- **quantity**: Initial quantity (default: 0)\n- **minimum_stock_level**: Minimum stock level for alerts (default: 10)\n- **maximum_stock_level**: Maximum stock level (optional)\n- **reorder_point**: Reorder trigger point (optional)\n\nReturns created inventory with ID and timestamps.",
+        "operationId": "create_inventory_api_v1_inventory__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/low-stock": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Get Low Stock Items",
+        "description": "Get inventory items with low stock (below minimum level).\n\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of low stock inventory items that need reordering.",
+        "operationId": "get_low_stock_items_api_v1_inventory_low_stock_get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryResponse"
+                  },
+                  "title": "Response Get Low Stock Items Api V1 Inventory Low Stock Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/product/{product_id}": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Get Inventory By Product",
+        "description": "Get inventory records for a specific product across all warehouses.\n\n- **product_id**: Product ID\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of inventory records for the product.",
+        "operationId": "get_inventory_by_product_api_v1_inventory_product__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryResponse"
+                  },
+                  "title": "Response Get Inventory By Product Api V1 Inventory Product  Product Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse/{warehouse_id}": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Get Inventory By Warehouse",
+        "description": "Get inventory records for a specific warehouse.\n\n- **warehouse_id**: Warehouse ID\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of inventory records at the warehouse.",
+        "operationId": "get_inventory_by_warehouse_api_v1_inventory_warehouse__warehouse_id__get",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryResponse"
+                  },
+                  "title": "Response Get Inventory By Warehouse Api V1 Inventory Warehouse  Warehouse Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/{inventory_id}": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Get Inventory",
+        "description": "Get inventory by ID.\n\n- **inventory_id**: Inventory ID\n\nReturns inventory details if found.",
+        "operationId": "get_inventory_api_v1_inventory__inventory_id__get",
+        "parameters": [
+          {
+            "name": "inventory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inventory Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Update Inventory Settings",
+        "description": "Update inventory settings (min/max levels, reorder point).\n\n- **inventory_id**: Inventory ID\n- **minimum_stock_level**: New minimum stock level (optional)\n- **maximum_stock_level**: New maximum stock level (optional)\n- **reorder_point**: New reorder point (optional)\n\nNote: Use /adjust endpoint to change quantity.\n\nReturns updated inventory.",
+        "operationId": "update_inventory_settings_api_v1_inventory__inventory_id__put",
+        "parameters": [
+          {
+            "name": "inventory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inventory Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/{inventory_id}/adjust": {
+      "patch": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Adjust Stock",
+        "description": "Adjust stock quantity (add or remove stock).\n\n- **inventory_id**: Inventory ID\n- **quantity**: Quantity to add (positive) or remove (negative)\n- **reference**: Reference number (e.g., PO number, damage report) (optional)\n- **notes**: Adjustment notes (optional)\n- **performed_by**: User performing adjustment (optional)\n\nCreates a transaction record for audit trail.\n\nReturns updated inventory.",
+        "operationId": "adjust_stock_api_v1_inventory__inventory_id__adjust_patch",
+        "parameters": [
+          {
+            "name": "inventory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inventory Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/transfer": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Transfer Stock",
+        "description": "Transfer stock between warehouses.\n\n- **product_id**: Product ID (required)\n- **source_warehouse_id**: Source warehouse ID (required)\n- **destination_warehouse_id**: Destination warehouse ID (required)\n- **quantity**: Quantity to transfer (required, must be positive)\n- **reference**: Reference number (optional)\n- **notes**: Transfer notes (optional)\n- **performed_by**: User performing transfer (optional)\n\nCreates TRANSFER_OUT and TRANSFER_IN transaction records.\n\nReturns both source and destination inventory records.",
+        "operationId": "transfer_stock_api_v1_inventory_transfer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockTransfer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Transfer Stock Api V1 Inventory Transfer Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "List Transactions",
+        "description": "List all inventory transactions with pagination and optional filters.\n\n- **skip**: Number of records to skip (for pagination)\n- **limit**: Maximum number of records to return (1-1000)\n- **start_date**: Filter by start date (optional, ISO 8601 format)\n- **end_date**: Filter by end date (optional, ISO 8601 format)\n- **transaction_type**: Filter by transaction type (optional)\n- **product_id**: Filter by product ID (optional)\n- **warehouse_id**: Filter by warehouse ID (optional)\n\nReturns paginated list of transactions with total count.\nTransactions are ordered by created_at (newest first).",
+        "operationId": "list_transactions_api_v1_transactions__get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of records to skip",
+              "default": 0,
+              "title": "Skip"
+            },
+            "description": "Number of records to skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Maximum number of records to return",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum number of records to return"
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start date filter (ISO 8601)",
+              "title": "Start Date"
+            },
+            "description": "Start date filter (ISO 8601)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End date filter (ISO 8601)",
+              "title": "End Date"
+            },
+            "description": "End date filter (ISO 8601)"
+          },
+          {
+            "name": "transaction_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TransactionTypeEnum"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by transaction type",
+              "title": "Transaction Type"
+            },
+            "description": "Filter by transaction type"
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by product ID",
+              "title": "Product Id"
+            },
+            "description": "Filter by product ID"
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by warehouse ID",
+              "title": "Warehouse Id"
+            },
+            "description": "Filter by warehouse ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/summary": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transaction Summary",
+        "description": "Get transaction summary statistics.\n\n- **product_id**: Filter by product ID (optional)\n- **warehouse_id**: Filter by warehouse ID (optional)\n- **start_date**: Filter by start date (optional, ISO 8601 format)\n- **end_date**: Filter by end date (optional, ISO 8601 format)\n\nReturns aggregated statistics:\n- Total transactions\n- Total quantity moved\n- Breakdown by transaction type",
+        "operationId": "get_transaction_summary_api_v1_transactions_summary_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by product ID",
+              "title": "Product Id"
+            },
+            "description": "Filter by product ID"
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by warehouse ID",
+              "title": "Warehouse Id"
+            },
+            "description": "Filter by warehouse ID"
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start date (ISO 8601)",
+              "title": "Start Date"
+            },
+            "description": "Start date (ISO 8601)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End date (ISO 8601)",
+              "title": "End Date"
+            },
+            "description": "End date (ISO 8601)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Get Transaction Summary Api V1 Transactions Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/transfers": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transfer Transactions",
+        "description": "Get all transfer transactions (TRANSFER_IN and TRANSFER_OUT).\n\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of transfer transactions ordered by date (newest first).",
+        "operationId": "get_transfer_transactions_api_v1_transactions_transfers_get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transfer Transactions Api V1 Transactions Transfers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/product/{product_id}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transactions By Product",
+        "description": "Get all transactions for a specific product.\n\n- **product_id**: Product ID\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of transactions for the product ordered by date (newest first).",
+        "operationId": "get_transactions_by_product_api_v1_transactions_product__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transactions By Product Api V1 Transactions Product  Product Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/warehouse/{warehouse_id}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transactions By Warehouse",
+        "description": "Get all transactions for a specific warehouse.\n\n- **warehouse_id**: Warehouse ID\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of transactions at the warehouse ordered by date (newest first).",
+        "operationId": "get_transactions_by_warehouse_api_v1_transactions_warehouse__warehouse_id__get",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transactions By Warehouse Api V1 Transactions Warehouse  Warehouse Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/type/{transaction_type}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transactions By Type",
+        "description": "Get transactions by type.\n\n- **transaction_type**: Transaction type (PURCHASE, SALE, ADJUSTMENT, TRANSFER_IN, TRANSFER_OUT, RETURN, DAMAGE)\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of transactions of the specified type ordered by date (newest first).",
+        "operationId": "get_transactions_by_type_api_v1_transactions_type__transaction_type__get",
+        "parameters": [
+          {
+            "name": "transaction_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TransactionTypeEnum"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transactions By Type Api V1 Transactions Type  Transaction Type  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/reference/{reference}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transactions By Reference",
+        "description": "Get transactions by reference number.\n\n- **reference**: Reference number (e.g., PO-2025-001, TRF-2025-001)\n\nReturns list of transactions with the reference number.\nUseful for finding all transactions related to a specific order or transfer.",
+        "operationId": "get_transactions_by_reference_api_v1_transactions_reference__reference__get",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reference"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transactions By Reference Api V1 Transactions Reference  Reference  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/date-range": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transactions By Date Range",
+        "description": "Get transactions within a date range.\n\n- **start_date**: Start date (ISO 8601 format, e.g., 2025-12-01T00:00:00)\n- **end_date**: End date (ISO 8601 format, e.g., 2025-12-31T23:59:59)\n- **skip**: Number of records to skip\n- **limit**: Maximum number of records to return\n\nReturns list of transactions within the date range ordered by date (newest first).",
+        "operationId": "get_transactions_by_date_range_api_v1_transactions_date_range_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start date (ISO 8601)",
+              "title": "Start Date"
+            },
+            "description": "Start date (ISO 8601)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End date (ISO 8601)",
+              "title": "End Date"
+            },
+            "description": "End date (ISO 8601)"
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionResponse"
+                  },
+                  "title": "Response Get Transactions By Date Range Api V1 Transactions Date Range Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/{transaction_id}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get Transaction",
+        "description": "Get transaction by ID with full details.\n\n- **transaction_id**: Transaction ID\n\nReturns transaction details including product and warehouse information.",
+        "operationId": "get_transaction_api_v1_transactions__transaction_id__get",
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/stock-levels": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Stock Level Report",
+        "description": "Get current stock levels report.\n\nReturns stock levels for all products across all warehouses with filtering options.\nCan be exported to Excel or PDF format.",
+        "operationId": "get_stock_level_report_api_v1_reports_stock_levels_get",
+        "parameters": [
+          {
+            "name": "warehouse_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by warehouse IDs",
+              "title": "Warehouse Ids"
+            },
+            "description": "Filter by warehouse IDs"
+          },
+          {
+            "name": "product_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by product IDs",
+              "title": "Product Ids"
+            },
+            "description": "Filter by product IDs"
+          },
+          {
+            "name": "low_stock_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Show only low stock items",
+              "default": false,
+              "title": "Low Stock Only"
+            },
+            "description": "Show only low stock items"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReportFormat"
+                }
+              ],
+              "description": "Output format: json, excel, or pdf",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Output format: json, excel, or pdf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLevelReportSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-movements": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Inventory Movement Report",
+        "description": "Get inventory movements report for date range.\n\nShows all inventory transactions within the specified date range with filtering options.\nIncludes IN, OUT, TRANSFER, and ADJUSTMENT transactions.",
+        "operationId": "get_inventory_movement_report_api_v1_reports_inventory_movements_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Start date for report range",
+              "title": "Start Date"
+            },
+            "description": "Start date for report range"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "End date for report range",
+              "title": "End Date"
+            },
+            "description": "End date for report range"
+          },
+          {
+            "name": "warehouse_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by warehouse IDs",
+              "title": "Warehouse Ids"
+            },
+            "description": "Filter by warehouse IDs"
+          },
+          {
+            "name": "product_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by product IDs",
+              "title": "Product Ids"
+            },
+            "description": "Filter by product IDs"
+          },
+          {
+            "name": "transaction_types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by transaction types",
+              "title": "Transaction Types"
+            },
+            "description": "Filter by transaction types"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReportFormat"
+                }
+              ],
+              "description": "Output format: json, excel, or pdf",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Output format: json, excel, or pdf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryMovementReportSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/warehouse-utilization": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Warehouse Utilization Report",
+        "description": "Get warehouse utilization report.\n\nShows capacity utilization, stock levels, and product diversity for all warehouses.\nUseful for identifying underutilized or overcrowded warehouses.",
+        "operationId": "get_warehouse_utilization_report_api_v1_reports_warehouse_utilization_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReportFormat"
+                }
+              ],
+              "description": "Output format: json, excel, or pdf",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Output format: json, excel, or pdf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseUtilizationReportSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/product-performance": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Product Performance Report",
+        "description": "Get product performance report.\n\nAnalyzes product performance metrics including:\n- Total quantity across all warehouses\n- Total value\n- Warehouse distribution\n- Movement activity in last 30 days\n- Stock turnover rates",
+        "operationId": "get_product_performance_report_api_v1_reports_product_performance_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReportFormat"
+                }
+              ],
+              "description": "Output format: json, excel, or pdf",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Output format: json, excel, or pdf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPerformanceReportSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/analytics/dashboard": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Analytics Dashboard",
+        "description": "Get analytics dashboard data.\n\nProvides comprehensive KPIs and metrics for the inventory management system:\n- Total products, warehouses, inventory value\n- Low stock alerts\n- Recent transaction activity\n- Top products by quantity and value\n- Warehouse and category distributions\n- Recent transaction history",
+        "operationId": "get_analytics_dashboard_api_v1_reports_analytics_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/quick-stats": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Quick Stats",
+        "description": "Get quick statistics summary.\n\nReturns a simplified set of key metrics for quick overview.",
+        "operationId": "get_quick_stats_api_v1_reports_quick_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "Root"
+        ],
+        "summary": "Root",
+        "description": "Root endpoint providing service information.\n\nReturns basic service metadata including name, version, status, and links to documentation.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Basic health check endpoint for monitoring.\n\nReturns the service health status. Used by load balancers and monitoring systems.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness Check",
+        "description": "Readiness check for container orchestration.\n\nChecks if the service is ready to accept traffic by verifying database connectivity.",
+        "operationId": "readiness_check_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness Check",
+        "description": "Liveness check for container orchestration.\n\nChecks if the service is alive. Used by Docker/Kubernetes to determine if container should be restarted.",
+        "operationId": "liveness_check_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyticsDashboard": {
+        "properties": {
+          "total_products": {
+            "type": "integer",
+            "title": "Total Products"
+          },
+          "total_warehouses": {
+            "type": "integer",
+            "title": "Total Warehouses"
+          },
+          "total_inventory_value": {
+            "type": "string",
+            "title": "Total Inventory Value"
+          },
+          "total_stock_quantity": {
+            "type": "integer",
+            "title": "Total Stock Quantity"
+          },
+          "low_stock_alerts": {
+            "type": "integer",
+            "title": "Low Stock Alerts"
+          },
+          "inactive_products": {
+            "type": "integer",
+            "title": "Inactive Products"
+          },
+          "active_warehouses": {
+            "type": "integer",
+            "title": "Active Warehouses"
+          },
+          "transactions_last_7_days": {
+            "type": "integer",
+            "title": "Transactions Last 7 Days"
+          },
+          "transactions_last_30_days": {
+            "type": "integer",
+            "title": "Transactions Last 30 Days"
+          },
+          "top_5_products_by_quantity": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Top 5 Products By Quantity"
+          },
+          "top_5_products_by_value": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Top 5 Products By Value"
+          },
+          "warehouse_distribution": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Warehouse Distribution"
+          },
+          "category_distribution": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Category Distribution"
+          },
+          "recent_transactions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Recent Transactions"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_products",
+          "total_warehouses",
+          "total_inventory_value",
+          "total_stock_quantity",
+          "low_stock_alerts",
+          "inactive_products",
+          "active_warehouses",
+          "transactions_last_7_days",
+          "transactions_last_30_days",
+          "top_5_products_by_quantity",
+          "top_5_products_by_value",
+          "warehouse_distribution",
+          "category_distribution",
+          "recent_transactions",
+          "generated_at"
+        ],
+        "title": "AnalyticsDashboard",
+        "description": "Analytics dashboard KPIs"
+      },
+      "DateRange": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "DateRange",
+        "description": "Date range for reports"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InventoryCreate": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Product Id"
+          },
+          "warehouse_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Warehouse Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Quantity",
+            "default": 0
+          },
+          "minimum_stock_level": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Minimum Stock Level",
+            "default": 10
+          },
+          "maximum_stock_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Stock Level"
+          },
+          "reorder_point": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reorder Point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "warehouse_id"
+        ],
+        "title": "InventoryCreate",
+        "description": "Schema for creating inventory record",
+        "example": {
+          "maximum_stock_level": 500,
+          "minimum_stock_level": 10,
+          "product_id": 1,
+          "quantity": 100,
+          "reorder_point": 20,
+          "warehouse_id": 1
+        }
+      },
+      "InventoryList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "page",
+          "page_size"
+        ],
+        "title": "InventoryList",
+        "description": "Schema for paginated inventory list"
+      },
+      "InventoryMovementReport": {
+        "properties": {
+          "transaction_id": {
+            "type": "integer",
+            "title": "Transaction Id"
+          },
+          "transaction_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Transaction Date"
+          },
+          "transaction_type": {
+            "type": "string",
+            "title": "Transaction Type"
+          },
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "type": "string",
+            "title": "Warehouse Name"
+          },
+          "destination_warehouse_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Warehouse Code"
+          },
+          "destination_warehouse_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Warehouse Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "previous_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Quantity"
+          },
+          "new_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Quantity"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "performed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "transaction_date",
+          "transaction_type",
+          "product_sku",
+          "product_name",
+          "warehouse_code",
+          "warehouse_name",
+          "quantity"
+        ],
+        "title": "InventoryMovementReport",
+        "description": "Inventory movement report data"
+      },
+      "InventoryMovementReportSummary": {
+        "properties": {
+          "date_range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "total_transactions": {
+            "type": "integer",
+            "title": "Total Transactions"
+          },
+          "total_quantity_in": {
+            "type": "integer",
+            "title": "Total Quantity In"
+          },
+          "total_quantity_out": {
+            "type": "integer",
+            "title": "Total Quantity Out"
+          },
+          "total_transfers": {
+            "type": "integer",
+            "title": "Total Transfers"
+          },
+          "total_adjustments": {
+            "type": "integer",
+            "title": "Total Adjustments"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryMovementReport"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_range",
+          "total_transactions",
+          "total_quantity_in",
+          "total_quantity_out",
+          "total_transfers",
+          "total_adjustments",
+          "report_date",
+          "items"
+        ],
+        "title": "InventoryMovementReportSummary",
+        "description": "Summary for inventory movement report"
+      },
+      "InventoryResponse": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Product Id",
+            "description": "Product ID"
+          },
+          "warehouse_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Warehouse Id",
+            "description": "Warehouse ID"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Quantity",
+            "description": "Current quantity",
+            "default": 0
+          },
+          "reserved_quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reserved Quantity",
+            "description": "Reserved quantity",
+            "default": 0
+          },
+          "minimum_stock_level": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Minimum Stock Level",
+            "description": "Minimum stock level",
+            "default": 10
+          },
+          "maximum_stock_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Stock Level",
+            "description": "Maximum stock level"
+          },
+          "reorder_point": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reorder Point",
+            "description": "Reorder point"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "available_quantity": {
+            "type": "integer",
+            "title": "Available Quantity"
+          },
+          "is_low_stock": {
+            "type": "boolean",
+            "title": "Is Low Stock"
+          },
+          "is_overstocked": {
+            "type": "boolean",
+            "title": "Is Overstocked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "warehouse_id",
+          "id",
+          "status",
+          "available_quantity",
+          "is_low_stock",
+          "is_overstocked",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InventoryResponse",
+        "description": "Schema for inventory response",
+        "example": {
+          "available_quantity": 90,
+          "created_at": "2025-12-22T10:30:00",
+          "id": 1,
+          "is_low_stock": false,
+          "is_overstocked": false,
+          "maximum_stock_level": 500,
+          "minimum_stock_level": 10,
+          "product_id": 1,
+          "quantity": 100,
+          "reorder_point": 20,
+          "reserved_quantity": 10,
+          "status": "ACTIVE",
+          "updated_at": "2025-12-22T10:30:00",
+          "warehouse_id": 1
+        }
+      },
+      "InventoryUpdate": {
+        "properties": {
+          "minimum_stock_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Stock Level"
+          },
+          "maximum_stock_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Stock Level"
+          },
+          "reorder_point": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reorder Point"
+          }
+        },
+        "type": "object",
+        "title": "InventoryUpdate",
+        "description": "Schema for updating inventory settings"
+      },
+      "ProductCreate": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Sku",
+            "description": "Stock Keeping Unit - unique identifier for the product",
+            "examples": [
+              "LAPTOP-DELL-5420",
+              "MOUSE-LOG-MX3",
+              "MON-DELL-27-4K"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Product name",
+            "examples": [
+              "Dell Latitude 5420",
+              "Logitech MX Master 3",
+              "Dell 27-inch 4K Monitor"
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Detailed product description",
+            "examples": [
+              "14-inch business laptop with Intel i5 processor and 16GB RAM"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Category",
+            "description": "Product category",
+            "examples": [
+              "Laptops",
+              "Accessories",
+              "Monitors",
+              "Keyboards",
+              "Mice"
+            ]
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory",
+            "description": "Product subcategory",
+            "examples": [
+              "Business Laptops",
+              "Wireless Mice",
+              "4K Monitors"
+            ]
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer",
+            "description": "Manufacturer or brand name",
+            "examples": [
+              "Dell",
+              "Logitech",
+              "HP",
+              "Lenovo"
+            ]
+          },
+          "model_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Number",
+            "description": "Model number",
+            "examples": [
+              "LAT5420",
+              "MX-MASTER-3",
+              "U2720Q"
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price",
+            "description": "Product selling price in INR",
+            "examples": [75000, 8500, 45000]
+          },
+          "specifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specifications",
+            "description": "Technical specifications in JSON or text format",
+            "examples": [
+              "{\"CPU\": \"Intel i5-1135G7\", \"RAM\": \"16GB DDR4\", \"Storage\": \"512GB SSD\"}"
+            ]
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight",
+            "description": "Weight in kilograms",
+            "examples": [1.5, 0.14, 6.8]
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions",
+            "description": "Dimensions in cm (L x W x H)",
+            "examples": [
+              "32 x 21 x 1.8",
+              "12.5 x 8.4 x 5.1",
+              "61.1 x 18.3 x 41.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "category",
+          "price"
+        ],
+        "title": "ProductCreate",
+        "description": "Schema for creating a new product",
+        "example": {
+          "category": "Laptops",
+          "description": "14-inch business laptop with Intel i5-1135G7, 16GB RAM, 512GB SSD",
+          "dimensions": "32 x 21 x 1.8",
+          "manufacturer": "Dell",
+          "model_number": "LAT5420",
+          "name": "Dell Latitude 5420",
+          "price": 75000,
+          "sku": "LAPTOP-DELL-5420",
+          "specifications": "{\"CPU\": \"Intel i5-1135G7\", \"RAM\": \"16GB DDR4\", \"Storage\": \"512GB SSD\", \"Display\": \"14-inch FHD\"}",
+          "subcategory": "Business Laptops",
+          "weight": 1.5
+        }
+      },
+      "ProductList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "page",
+          "page_size"
+        ],
+        "title": "ProductList",
+        "description": "Schema for paginated product list"
+      },
+      "ProductPerformanceReport": {
+        "properties": {
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "total_quantity_across_warehouses": {
+            "type": "integer",
+            "title": "Total Quantity Across Warehouses"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "number_of_warehouses": {
+            "type": "integer",
+            "title": "Number Of Warehouses"
+          },
+          "average_stock_per_warehouse": {
+            "type": "number",
+            "title": "Average Stock Per Warehouse"
+          },
+          "total_movements_last_30_days": {
+            "type": "integer",
+            "title": "Total Movements Last 30 Days"
+          },
+          "stock_turnover_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Turnover Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_sku",
+          "product_name",
+          "category",
+          "total_quantity_across_warehouses",
+          "total_value",
+          "number_of_warehouses",
+          "average_stock_per_warehouse",
+          "total_movements_last_30_days"
+        ],
+        "title": "ProductPerformanceReport",
+        "description": "Product performance report data"
+      },
+      "ProductPerformanceReportSummary": {
+        "properties": {
+          "total_products": {
+            "type": "integer",
+            "title": "Total Products"
+          },
+          "most_stocked_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Stocked Product"
+          },
+          "least_stocked_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Least Stocked Product"
+          },
+          "highest_value_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Value Product"
+          },
+          "most_active_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Active Product"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductPerformanceReport"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_products",
+          "report_date",
+          "items"
+        ],
+        "title": "ProductPerformanceReportSummary",
+        "description": "Summary for product performance report"
+      },
+      "ProductResponse": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Sku",
+            "description": "Stock Keeping Unit - unique identifier for the product",
+            "examples": [
+              "LAPTOP-DELL-5420",
+              "MOUSE-LOG-MX3",
+              "MON-DELL-27-4K"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Product name",
+            "examples": [
+              "Dell Latitude 5420",
+              "Logitech MX Master 3",
+              "Dell 27-inch 4K Monitor"
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Detailed product description",
+            "examples": [
+              "14-inch business laptop with Intel i5 processor and 16GB RAM"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Category",
+            "description": "Product category",
+            "examples": [
+              "Laptops",
+              "Accessories",
+              "Monitors",
+              "Keyboards",
+              "Mice"
+            ]
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory",
+            "description": "Product subcategory",
+            "examples": [
+              "Business Laptops",
+              "Wireless Mice",
+              "4K Monitors"
+            ]
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer",
+            "description": "Manufacturer or brand name",
+            "examples": [
+              "Dell",
+              "Logitech",
+              "HP",
+              "Lenovo"
+            ]
+          },
+          "model_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Number",
+            "description": "Model number",
+            "examples": [
+              "LAT5420",
+              "MX-MASTER-3",
+              "U2720Q"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "description": "Product selling price in INR",
+            "examples": [75000, 8500, 45000]
+          },
+          "specifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specifications",
+            "description": "Technical specifications in JSON or text format",
+            "examples": [
+              "{\"CPU\": \"Intel i5-1135G7\", \"RAM\": \"16GB DDR4\", \"Storage\": \"512GB SSD\"}"
+            ]
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight",
+            "description": "Weight in kilograms",
+            "examples": [1.5, 0.14, 6.8]
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions",
+            "description": "Dimensions in cm (L x W x H)",
+            "examples": [
+              "32 x 21 x 1.8",
+              "12.5 x 8.4 x 5.1",
+              "61.1 x 18.3 x 41.5"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "category",
+          "price",
+          "id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductResponse",
+        "description": "Schema for product response",
+        "example": {
+          "category": "Laptops",
+          "created_at": "2025-12-22T10:30:00",
+          "description": "14-inch business laptop with Intel i5",
+          "dimensions": "32 x 21 x 1.8",
+          "id": 1,
+          "manufacturer": "Dell",
+          "model_number": "LAT5420",
+          "name": "Dell Latitude 5420",
+          "price": 75000,
+          "sku": "LAPTOP-DELL-5420",
+          "specifications": "{\"CPU\": \"Intel i5-1135G7\", \"RAM\": \"16GB\"}",
+          "status": "ACTIVE",
+          "subcategory": "Business Laptops",
+          "updated_at": "2025-12-22T10:30:00",
+          "weight": 1.5
+        }
+      },
+      "ProductUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "model_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "gt": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "specifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specifications"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions"
+          }
+        },
+        "type": "object",
+        "title": "ProductUpdate",
+        "description": "Schema for updating a product (all fields optional)"
+      },
+      "ReportFormat": {
+        "type": "string",
+        "enum": [
+          "json",
+          "excel",
+          "pdf"
+        ],
+        "title": "ReportFormat",
+        "description": "Supported report formats"
+      },
+      "StockAdjustment": {
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "Quantity to add (positive) or remove (negative)",
+            "examples": [50, -20, 100]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Reference number",
+            "examples": [
+              "ADJ-2025-001",
+              "DAMAGE-REF-123"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Adjustment notes",
+            "examples": [
+              "Stock correction after physical audit",
+              "Damaged items removed"
+            ]
+          },
+          "performed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed By",
+            "description": "User performing adjustment",
+            "examples": [
+              "admin@company.com",
+              "warehouse.manager@company.com"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "StockAdjustment",
+        "description": "Schema for adjusting stock quantity",
+        "example": {
+          "notes": "Stock correction after physical audit",
+          "performed_by": "admin@company.com",
+          "quantity": 50,
+          "reference": "ADJ-2025-001"
+        }
+      },
+      "StockLevelReport": {
+        "properties": {
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "type": "string",
+            "title": "Warehouse Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "reserved_quantity": {
+            "type": "integer",
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "type": "integer",
+            "title": "Available Quantity"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "is_low_stock": {
+            "type": "boolean",
+            "title": "Is Low Stock"
+          },
+          "minimum_stock_level": {
+            "type": "integer",
+            "title": "Minimum Stock Level"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_sku",
+          "product_name",
+          "warehouse_code",
+          "warehouse_name",
+          "quantity",
+          "reserved_quantity",
+          "available_quantity",
+          "value",
+          "is_low_stock",
+          "minimum_stock_level",
+          "status"
+        ],
+        "title": "StockLevelReport",
+        "description": "Stock level report data"
+      },
+      "StockLevelReportSummary": {
+        "properties": {
+          "total_products": {
+            "type": "integer",
+            "title": "Total Products"
+          },
+          "total_warehouses": {
+            "type": "integer",
+            "title": "Total Warehouses"
+          },
+          "total_stock_value": {
+            "type": "string",
+            "title": "Total Stock Value"
+          },
+          "low_stock_items": {
+            "type": "integer",
+            "title": "Low Stock Items"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockLevelReport"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_products",
+          "total_warehouses",
+          "total_stock_value",
+          "low_stock_items",
+          "report_date",
+          "items"
+        ],
+        "title": "StockLevelReportSummary",
+        "description": "Summary for stock level report"
+      },
+      "StockTransfer": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Product Id",
+            "description": "Product ID"
+          },
+          "source_warehouse_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Source Warehouse Id",
+            "description": "Source warehouse ID"
+          },
+          "destination_warehouse_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Destination Warehouse Id",
+            "description": "Destination warehouse ID"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Quantity",
+            "description": "Quantity to transfer"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Reference number",
+            "examples": [
+              "TRF-2025-001",
+              "TRANSFER-BLR-MUM-001"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Transfer notes",
+            "examples": [
+              "Rebalancing stock between warehouses",
+              "Fulfilling regional demand"
+            ]
+          },
+          "performed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed By",
+            "description": "User performing transfer",
+            "examples": [
+              "admin@company.com",
+              "logistics@company.com"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "source_warehouse_id",
+          "destination_warehouse_id",
+          "quantity"
+        ],
+        "title": "StockTransfer",
+        "description": "Schema for transferring stock between warehouses",
+        "example": {
+          "destination_warehouse_id": 2,
+          "notes": "Rebalancing stock between Bangalore and Mumbai",
+          "performed_by": "logistics@company.com",
+          "product_id": 1,
+          "quantity": 50,
+          "reference": "TRF-2025-001",
+          "source_warehouse_id": 1
+        }
+      },
+      "TransactionList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "page",
+          "page_size"
+        ],
+        "title": "TransactionList",
+        "description": "Schema for paginated transaction list"
+      },
+      "TransactionResponse": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Product Id",
+            "description": "Product ID"
+          },
+          "warehouse_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Warehouse Id",
+            "description": "Warehouse ID"
+          },
+          "transaction_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionTypeEnum"
+              }
+            ],
+            "description": "Transaction type"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Quantity",
+            "description": "Quantity"
+          },
+          "destination_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Warehouse Id",
+            "description": "Destination warehouse for transfers"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Reference number",
+            "examples": [
+              "PO-2025-001",
+              "SO-2025-001",
+              "TRF-2025-001"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Transaction notes",
+            "examples": [
+              "Purchase from vendor ABC",
+              "Sale to customer XYZ"
+            ]
+          },
+          "performed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed By",
+            "description": "User who performed transaction",
+            "examples": [
+              "admin@company.com",
+              "warehouse.manager@company.com"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "previous_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Quantity"
+          },
+          "new_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Quantity"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "warehouse_id",
+          "transaction_type",
+          "quantity",
+          "id",
+          "status",
+          "previous_quantity",
+          "new_quantity",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TransactionResponse",
+        "description": "Schema for transaction response",
+        "example": {
+          "created_at": "2025-12-22T10:30:00",
+          "id": 1,
+          "new_quantity": 150,
+          "notes": "Purchase from Vendor ABC Ltd",
+          "performed_by": "procurement@company.com",
+          "previous_quantity": 50,
+          "product_id": 1,
+          "quantity": 100,
+          "reference": "PO-2025-001",
+          "status": "ACTIVE",
+          "transaction_type": "PURCHASE",
+          "updated_at": "2025-12-22T10:30:00",
+          "warehouse_id": 1
+        }
+      },
+      "TransactionTypeEnum": {
+        "type": "string",
+        "enum": [
+          "PURCHASE",
+          "SALE",
+          "ADJUSTMENT",
+          "TRANSFER_IN",
+          "TRANSFER_OUT",
+          "RETURN",
+          "DAMAGE"
+        ],
+        "title": "TransactionTypeEnum",
+        "description": "Transaction types for inventory movements"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WarehouseCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "description": "Unique warehouse code",
+            "examples": [
+              "WH-BLR-01",
+              "WH-MUM-01",
+              "WH-DEL-01"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Warehouse name",
+            "examples": [
+              "Bangalore Main Warehouse",
+              "Mumbai Central Warehouse"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "City",
+            "description": "City location",
+            "examples": [
+              "Bangalore",
+              "Mumbai",
+              "New Delhi",
+              "Hyderabad",
+              "Kolkata"
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Full address",
+            "examples": [
+              "123 Industrial Area, Whitefield, Bangalore - 560066"
+            ]
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity",
+            "description": "Capacity in square feet",
+            "examples": [50000, 75000, 100000]
+          },
+          "contact_person": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Person",
+            "description": "Contact person",
+            "examples": [
+              "Rajesh Kumar",
+              "Priya Sharma"
+            ]
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone",
+            "description": "Contact phone",
+            "examples": [
+              "+91-9876543210",
+              "+91-8765432109"
+            ]
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email",
+            "description": "Contact email",
+            "examples": [
+              "rajesh@warehouse.com",
+              "priya@warehouse.com"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "city"
+        ],
+        "title": "WarehouseCreate",
+        "description": "Schema for creating a new warehouse",
+        "example": {
+          "address": "123 Industrial Area, Whitefield, Bangalore - 560066",
+          "capacity": 75000,
+          "city": "Bangalore",
+          "code": "WH-BLR-01",
+          "contact_email": "rajesh.kumar@warehouse.com",
+          "contact_person": "Rajesh Kumar",
+          "contact_phone": "+91-9876543210",
+          "name": "Bangalore Main Warehouse"
+        }
+      },
+      "WarehouseList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WarehouseResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "page",
+          "page_size"
+        ],
+        "title": "WarehouseList",
+        "description": "Schema for paginated warehouse list"
+      },
+      "WarehouseResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "description": "Unique warehouse code",
+            "examples": [
+              "WH-BLR-01",
+              "WH-MUM-01",
+              "WH-DEL-01"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Warehouse name",
+            "examples": [
+              "Bangalore Main Warehouse",
+              "Mumbai Central Warehouse"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "City",
+            "description": "City location",
+            "examples": [
+              "Bangalore",
+              "Mumbai",
+              "New Delhi",
+              "Hyderabad",
+              "Kolkata"
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Full address",
+            "examples": [
+              "123 Industrial Area, Whitefield, Bangalore - 560066"
+            ]
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity",
+            "description": "Capacity in square feet",
+            "examples": [50000, 75000, 100000]
+          },
+          "contact_person": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Person",
+            "description": "Contact person",
+            "examples": [
+              "Rajesh Kumar",
+              "Priya Sharma"
+            ]
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone",
+            "description": "Contact phone",
+            "examples": [
+              "+91-9876543210",
+              "+91-8765432109"
+            ]
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email",
+            "description": "Contact email",
+            "examples": [
+              "rajesh@warehouse.com",
+              "priya@warehouse.com"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "city",
+          "id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WarehouseResponse",
+        "description": "Schema for warehouse response",
+        "example": {
+          "address": "123 Industrial Area, Whitefield, Bangalore - 560066",
+          "capacity": 75000,
+          "city": "Bangalore",
+          "code": "WH-BLR-01",
+          "contact_email": "rajesh.kumar@warehouse.com",
+          "contact_person": "Rajesh Kumar",
+          "contact_phone": "+91-9876543210",
+          "created_at": "2025-12-22T10:30:00",
+          "id": 1,
+          "name": "Bangalore Main Warehouse",
+          "status": "ACTIVE",
+          "updated_at": "2025-12-22T10:30:00"
+        }
+      },
+      "WarehouseUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "contact_person": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Person"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          }
+        },
+        "type": "object",
+        "title": "WarehouseUpdate",
+        "description": "Schema for updating a warehouse (all fields optional)"
+      },
+      "WarehouseUtilizationReport": {
+        "properties": {
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "type": "string",
+            "title": "Warehouse Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "total_products": {
+            "type": "integer",
+            "title": "Total Products"
+          },
+          "total_quantity": {
+            "type": "integer",
+            "title": "Total Quantity"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "utilization_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization Percentage"
+          },
+          "low_stock_items": {
+            "type": "integer",
+            "title": "Low Stock Items"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warehouse_code",
+          "warehouse_name",
+          "city",
+          "total_products",
+          "total_quantity",
+          "total_value",
+          "low_stock_items",
+          "status"
+        ],
+        "title": "WarehouseUtilizationReport",
+        "description": "Warehouse utilization report data"
+      },
+      "WarehouseUtilizationReportSummary": {
+        "properties": {
+          "total_warehouses": {
+            "type": "integer",
+            "title": "Total Warehouses"
+          },
+          "total_products_across_all": {
+            "type": "integer",
+            "title": "Total Products Across All"
+          },
+          "total_quantity_across_all": {
+            "type": "integer",
+            "title": "Total Quantity Across All"
+          },
+          "total_value_across_all": {
+            "type": "string",
+            "title": "Total Value Across All"
+          },
+          "average_utilization": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Utilization"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WarehouseUtilizationReport"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_warehouses",
+          "total_products_across_all",
+          "total_quantity_across_all",
+          "total_value_across_all",
+          "report_date",
+          "items"
+        ],
+        "title": "WarehouseUtilizationReportSummary",
+        "description": "Summary for warehouse utilization report"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Root",
+      "description": "Root endpoint with service information and links to documentation."
+    },
+    {
+      "name": "Health",
+      "description": "Health check and readiness endpoints for monitoring and container orchestration."
+    },
+    {
+      "name": "Products",
+      "description": "Operations for managing electronic products. Products represent items that can be stored in warehouses."
+    },
+    {
+      "name": "Warehouses",
+      "description": "Operations for managing warehouses across India (Bangalore, Hyderabad, Mumbai, New Delhi, Kolkata)."
+    },
+    {
+      "name": "Inventory",
+      "description": "Operations for managing inventory levels across warehouses. Track product quantities, stock adjustments, and transfers."
+    },
+    {
+      "name": "Transactions",
+      "description": "Operations for viewing inventory transaction history. Complete audit trail of all inventory movements."
+    },
+    {
+      "name": "Reports",
+      "description": "Generate comprehensive reports and analytics. Export data in JSON, Excel, or PDF formats."
+    }
+  ]
+}

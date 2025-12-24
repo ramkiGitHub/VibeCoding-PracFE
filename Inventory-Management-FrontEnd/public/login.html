@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <meta http-equiv="X-UA-Compatible" content="ie=edge"/>
+    <title>Login - StockFlow</title>
+    
+    <!-- Tabler CSS from CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/tabler.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" rel="stylesheet"/>
+    
+    <!-- Custom CSS -->
+    <link href="/css/login.css" rel="stylesheet"/>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"/>
+</head>
+<body class="d-flex flex-column">
+    <div class="page page-center">
+        <div class="container-login">
+            <!-- Left Side - Branding -->
+            <div class="login-brand">
+                <div class="brand-content">
+                    <div class="logo-large">
+                        <i class="ti ti-box"></i>
+                    </div>
+                    <h1 class="brand-title">StockFlow</h1>
+                    <p class="brand-subtitle">Modern Inventory Management</p>
+                    <div class="brand-features">
+                        <div class="feature-item">
+                            <i class="ti ti-check"></i>
+                            <span>Real-time Tracking</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="ti ti-check"></i>
+                            <span>Multi-warehouse Support</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="ti ti-check"></i>
+                            <span>Advanced Analytics</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Login Form -->
+            <div class="login-form-container">
+                <div class="login-card">
+                    <div class="login-header">
+                        <h2>Welcome Back</h2>
+                        <p>Sign in to your account to continue</p>
+                    </div>
+
+                    <!-- Login Form -->
+                    <form id="login-form" autocomplete="off" novalidate>
+                        <div class="form-group">
+                            <label class="form-label">Username</label>
+                            <div class="input-wrapper">
+                                <i class="ti ti-user input-icon"></i>
+                                <input type="text" 
+                                       class="form-input" 
+                                       id="username" 
+                                       name="username"
+                                       placeholder="Enter username" 
+                                       autocomplete="off"
+                                       required
+                                       minlength="3">
+                            </div>
+                            <div class="error-message">Username must be at least 3 characters</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <div class="input-wrapper">
+                                <i class="ti ti-lock input-icon"></i>
+                                <input type="password" 
+                                       class="form-input" 
+                                       id="password" 
+                                       name="password"
+                                       placeholder="Enter password" 
+                                       autocomplete="off"
+                                       required
+                                       minlength="3">
+                                <a href="#" class="password-toggle" id="toggle-password">
+                                    <i class="ti ti-eye"></i>
+                                </a>
+                            </div>
+                            <div class="error-message">Password must be at least 3 characters</div>
+                        </div>
+
+                        <div class="form-options">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="remember-me">
+                                <span>Remember me</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn-login">
+                            <span class="btn-text">Sign In</span>
+                            <i class="ti ti-arrow-right btn-icon"></i>
+                        </button>
+                    </form>
+
+                    <!-- Demo Credentials -->
+                    <div class="demo-info">
+                        <p class="demo-title">Demo Credentials</p>
+                        <div class="demo-buttons">
+                            <button type="button" class="demo-btn quick-login" data-username="admin" data-password="admin">
+                                <i class="ti ti-user-shield"></i>
+                                <span>Admin</span>
+                            </button>
+                            <button type="button" class="demo-btn quick-login" data-username="manager" data-password="manager">
+                                <i class="ti ti-user-check"></i>
+                                <span>Manager</span>
+                            </button>
+                            <button type="button" class="demo-btn quick-login" data-username="user" data-password="user">
+                                <i class="ti ti-user"></i>
+                                <span>User</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="login-footer">
+                    <p>&copy; 2025 StockFlow. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabler JS from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/js/tabler.min.js"></script>
+    
+    <!-- Login Script -->
+    <script src="/js/config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/login.js"></script>
+</body>
+</html>
